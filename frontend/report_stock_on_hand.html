@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stock on Hand</title><link rel="stylesheet" href="css/styles.css"></head>
+<body onload="initReport()">
+  <div class="header">
+    <div class="nav"><a href="index.html"><strong>IMS</strong></a> <a href="items.html">Items</a> <a href="stock.html">Stock Ops</a> <a href="purchase_orders.html">Purchase Orders</a> <a href="sales_orders.html">Sales Orders</a> <a href="suppliers.html">Suppliers</a> <a href="categories.html">Categories</a></div>
+  </div>
+  <div class="container">
+    <div class="card">
+      <h3>Stock on Hand</h3>
+      <table class="table" id="table"><thead><tr><th>SKU</th><th>Name</th><th>On Hand</th><th>Min</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script>
+    async function initReport(){ if(!await me()) return location.href='login.html'; const rows = await api('/items?active=1'); const tb=document.querySelector('#table tbody'); tb.innerHTML=''; rows.forEach(r=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${r.sku}</td><td>${r.name}</td><td>${r.on_hand??0}</td><td>${r.min_stock}</td>`; tb.appendChild(tr); }); }
+  </script>
+</body></html>

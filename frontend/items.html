@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IMS Items</title><link rel="stylesheet" href="css/styles.css"></head>
+<body onload="initItems()">
+  <div class="header">
+    <div class="nav"><a href="index.html"><strong>IMS</strong></a> <a href="items.html">Items</a> <a href="stock.html">Stock Ops</a> <a href="purchase_orders.html">Purchase Orders</a> <a href="sales_orders.html">Sales Orders</a> <a href="suppliers.html">Suppliers</a> <a href="categories.html">Categories</a></div>
+    <div><input id="q" class="input" placeholder="Search SKU or name" style="width:240px" oninput="loadItems()"></div>
+  </div>
+  <div class="container">
+    <div class="card">
+      <h3>New Item</h3>
+      <form onsubmit="createItem(event)">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+          <input id="sku" class="input" placeholder="SKU" required>
+          <input id="name" class="input" placeholder="Name" required>
+          <select id="brand_id" class="input"><option value="">Select Brand...</option></select>
+          <select id="category_id" class="input"><option value="">Select Category...</option></select>
+          <input id="cost" class="input" type="number" step="0.01" placeholder="Cost">
+          <input id="price" class="input" type="number" step="0.01" placeholder="Price">
+          <input id="min_stock" class="input" type="number" placeholder="Min Stock">
+          <label><input type="checkbox" id="serial_tracked"> Serial Tracked</label>
+        </div>
+        <div style="height:10px"></div>
+        <button class="button" type="submit">Create</button>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Items</h3>
+      <table class="table" id="itemsTable"><thead><tr><th>SKU</th><th>Name</th><th>On Hand</th><th>Min</th><th>Price</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script>
+    async function initItems(){ if(!await me()) return location.href='login.html'; await loadDropdowns(); loadItems(); }
+    async function loadDropdowns(){
+      const brands=await api('/brands'); const cats=await api('/categories');
+      brand_id.innerHTML='<option value="">Select Brand...</option>'+brands.map(b=>`<option value="${b.id}">${b.name}</option>`).join('');
+      category_id.innerHTML='<option value="">Select Category...</option>'+cats.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+    }
+    async function loadItems(){
+      const q=document.getElementById('q').value||''; const data = await api('/items?search='+encodeURIComponent(q));
+      const tbody=document.querySelector('#itemsTable tbody'); tbody.innerHTML='';
+      data.forEach(i=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td><a href="item_detail.html?id=${i.id}">${i.sku}</a></td><td>${i.name}</td><td>${i.on_hand??0}</td><td>${i.min_stock}</td><td>₱${Number(i.price).toFixed(2)}</td>`; tbody.appendChild(tr); });
+    }
+    async function createItem(e){ e.preventDefault(); const body={ sku:sku.value, name:name.value, brand_id:brand_id.value?parseInt(brand_id.value):null, category_id:category_id.value?parseInt(category_id.value):null, cost:parseFloat(cost.value||0), price:parseFloat(price.value||0), min_stock:parseInt(min_stock.value||0), serial_tracked:serial_tracked.checked?1:0 };
+      await api('/items',{method:'POST', body}); sku.value=name.value=cost.value=price.value=min_stock.value=''; brand_id.value=category_id.value=''; serial_tracked.checked=false; loadItems(); }
+  </script>
+</body></html>

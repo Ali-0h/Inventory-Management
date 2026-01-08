@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sales Orders</title><link rel="stylesheet" href="css/styles.css"></head>
+<body onload="init()">
+  <div class="header">
+    <div class="nav"><a href="index.html"><strong>IMS</strong></a> <a href="items.html">Items</a> <a href="stock.html">Stock Ops</a> <a href="purchase_orders.html">Purchase Orders</a> <a href="sales_orders.html">Sales Orders</a> <a href="suppliers.html">Suppliers</a> <a href="categories.html">Categories</a></div>
+    <div>Hello, <span id="userName"></span></div>
+  </div>
+  <div class="container">
+    <div class="card">
+      <h3>Create Sales Order</h3>
+      <form onsubmit="createSO(event)">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div><label>Customer Name</label><input id="customer" class="input"></div>
+          <div><label>Notes</label><input id="notes" class="input"></div>
+        </div>
+        <div style="height:10px"></div>
+        <div id="soItems"></div>
+        <button type="button" class="button" onclick="addSOItem()">+ Add Item</button>
+        <button class="button" type="submit">Create SO</button>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Sales Orders</h3>
+      <table class="table" id="soTable"><thead><tr><th>SO#</th><th>Customer</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+  <div id="dispatchModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:999" onclick="if(event.target===this)closeDispatch()">
+    <div class="card" style="max-width:700px;margin:50px auto;max-height:80vh;overflow:auto" onclick="event.stopPropagation()">
+      <h3>Dispatch Items - SO#<span id="dspSONum"></span></h3>
+      <div id="dspItems"></div>
+      <button class="button" onclick="doDispatch()">Dispatch</button>
+      <button class="button" style="background:#888" onclick="closeDispatch()">Cancel</button>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    let items=[], currentSO=null;
+    async function init(){ const user=await requireAuth(); if(!user)return; userName.textContent=user.name; items=await api('/items?active=1'); loadSOs(); addSOItem(); }
+    function addSOItem(){ const div=document.createElement('div'); div.className='soItemRow'; div.innerHTML=`<div style="display:grid;grid-template-columns:3fr 1fr 1fr 50px;gap:10px;margin-bottom:8px"><select class="input soItemId" required>${items.map(i=>`<option value="${i.id}" data-price="${i.price}">${i.sku} - ${i.name}</option>`).join('')}</select><input class="input soQty" type="number" min="1" placeholder="Qty" required><input class="input soPrice" type="number" step="0.01" placeholder="Price" required><button type="button" onclick="this.parentElement.parentElement.remove()">✕</button></div>`; const sel=div.querySelector('.soItemId'); sel.onchange=()=>{ div.querySelector('.soPrice').value=sel.selectedOptions[0].dataset.price; }; sel.onchange(); soItems.appendChild(div); }
+    async function createSO(e){ e.preventDefault(); const itemsData=[]; document.querySelectorAll('.soItemRow').forEach(row=>{ itemsData.push({item_id:parseInt(row.querySelector('.soItemId').value),qty:parseInt(row.querySelector('.soQty').value),unit_price:parseFloat(row.querySelector('.soPrice').value)}); }); await api('/sales-orders',{method:'POST',body:{customer_name:customer.value,items:itemsData,notes:notes.value}}); alert('SO Created'); customer.value=notes.value=''; soItems.innerHTML=''; addSOItem(); loadSOs(); }
+    async function loadSOs(){ const sos=await api('/sales-orders'); const tb=document.querySelector('#soTable tbody'); tb.innerHTML=''; sos.forEach(s=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${s.so_number}</td><td>${s.customer_name||'-'}</td><td>${s.status}</td><td>${new Date(s.created_at).toLocaleString()}</td><td>${s.status==='DRAFT'?`<button class="button" onclick="openDispatch(${s.id})">Dispatch</button>`:''}</td>`; tb.appendChild(tr); }); }
+    async function openDispatch(id){ currentSO=await api('/sales-orders/'+id); dspSONum.textContent=currentSO.so_number; dspItems.innerHTML=''; currentSO.items.forEach(it=>{ const div=document.createElement('div'); div.innerHTML=`<div style="border:1px solid #ddd;padding:10px;margin-bottom:8px"><strong>${it.sku} - ${it.name}</strong><br>Qty: ${it.qty} @ ₱${Number(it.unit_price).toFixed(2)}<br><input type="hidden" class="dspItemId" value="${it.item_id}"><input type="hidden" class="dspQty" value="${it.qty}"></div>`; dspItems.appendChild(div); }); dispatchModal.style.display='block'; }
+    function closeDispatch(){ dispatchModal.style.display='none'; currentSO=null; }
+    async function doDispatch(){ const dspData=[]; document.querySelectorAll('.dspItemId').forEach((inp,i)=>{ dspData.push({item_id:parseInt(inp.value),qty:parseInt(document.querySelectorAll('.dspQty')[i].value)}); }); await api('/sales-orders/'+currentSO.id+'/dispatch',{method:'POST',body:{items:dspData,reference:currentSO.so_number}}); alert('Items dispatched'); closeDispatch(); loadSOs(); }
+  </script>
+</body></html>

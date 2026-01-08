@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Categories & Brands</title><link rel="stylesheet" href="css/styles.css"></head>
+<body onload="init()">
+  <div class="header">
+    <div class="nav"><a href="index.html"><strong>IMS</strong></a> <a href="items.html">Items</a> <a href="stock.html">Stock Ops</a> <a href="purchase_orders.html">Purchase Orders</a> <a href="sales_orders.html">Sales Orders</a> <a href="suppliers.html">Suppliers</a> <a href="categories.html">Categories</a></div>
+    <div>Hello, <span id="userName"></span></div>
+  </div>
+  <div class="container">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="card">
+        <h3>Categories</h3>
+        <form onsubmit="createCategory(event)">
+          <input id="catName" class="input" placeholder="Category name" required>
+          <input id="catDesc" class="input" placeholder="Description">
+          <div style="height:8px"></div>
+          <button class="button" type="submit">Add Category</button>
+        </form>
+        <div style="height:16px"></div>
+        <table class="table"><thead><tr><th>Name</th><th>Description</th><th>Actions</th></tr></thead><tbody id="catBody"></tbody></table>
+      </div>
+      <div class="card">
+        <h3>Brands</h3>
+        <form onsubmit="createBrand(event)">
+          <input id="brandName" class="input" placeholder="Brand name" required>
+          <div style="height:8px"></div>
+          <button class="button" type="submit">Add Brand</button>
+        </form>
+        <div style="height:16px"></div>
+        <table class="table"><thead><tr><th>Name</th><th>Actions</th></tr></thead><tbody id="brandBody"></tbody></table>
+      </div>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    async function init(){ const user=await requireAuth(); if(!user)return; userName.textContent=user.name; loadCategories(); loadBrands(); }
+    async function loadCategories(){ const cats=await api('/categories'); catBody.innerHTML=''; cats.forEach(c=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${c.name}</td><td>${c.description||''}</td><td><button class="button" style="background:#dc3545" onclick="deleteCat(${c.id})">Delete</button></td>`; catBody.appendChild(tr); }); }
+    async function loadBrands(){ const brands=await api('/brands'); brandBody.innerHTML=''; brands.forEach(b=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${b.name}</td><td><button class="button" style="background:#dc3545" onclick="deleteBrand(${b.id})">Delete</button></td>`; brandBody.appendChild(tr); }); }
+    async function createCategory(e){ e.preventDefault(); await api('/categories',{method:'POST',body:{name:catName.value,description:catDesc.value}}); catName.value=catDesc.value=''; loadCategories(); }
+    async function createBrand(e){ e.preventDefault(); await api('/brands',{method:'POST',body:{name:brandName.value}}); brandName.value=''; loadBrands(); }
+    async function deleteCat(id){ if(!confirm('Delete category?'))return; await api('/categories/'+id,{method:'DELETE'}); loadCategories(); }
+    async function deleteBrand(id){ if(!confirm('Delete brand?'))return; await api('/brands/'+id,{method:'DELETE'}); loadBrands(); }
+  </script>
+</body></html>

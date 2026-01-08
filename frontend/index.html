@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IMS Dashboard</title><link rel="stylesheet" href="css/styles.css"><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script></head>
+<body onload="loadDashboard()">
+  <div class="header">
+    <div class="nav"><a href="index.html"><strong>IMS</strong></a> <a href="items.html">Items</a> <a href="stock.html">Stock Ops</a> <a href="purchase_orders.html">Purchase Orders</a> <a href="sales_orders.html">Sales Orders</a> <a href="suppliers.html">Suppliers</a> <a href="categories.html">Categories</a></div>
+    <div>Hello, <span id="userName"></span></div>
+  </div>
+  <div class="container">
+    <div class="kpis">
+      <div class="kpi"><div class="label">Items</div><div class="value" id="kpiItems">0</div></div>
+      <div class="kpi"><div class="label">On Hand</div><div class="value" id="kpiOnHand">0</div></div>
+      <div class="kpi"><div class="label">Low Stock</div><div class="value" id="kpiLow">0</div></div>
+      <div class="kpi"><div class="label">Today Movements</div><div class="value" id="kpiMov">0</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px">
+      <div class="card"><h3>Stock by Category</h3><canvas id="chartCategory" style="max-height:250px"></canvas></div>
+      <div class="card"><h3>Top Items by Value</h3><canvas id="chartTop" style="max-height:250px"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Low Stock</h3>
+      <table class="table" id="lowStock"><thead><tr><th>SKU</th><th>Name</th><th>On Hand</th><th>Min</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body></html>

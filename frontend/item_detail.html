@@ -1,0 +1,74 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Item Detail</title><link rel="stylesheet" href="css/styles.css"></head>
+<body onload="init()">
+  <div class="header">
+    <div class="nav"><a href="index.html"><strong>IMS</strong></a> <a href="items.html">Items</a> <a href="stock.html">Stock Ops</a> <a href="purchase_orders.html">Purchase Orders</a> <a href="sales_orders.html">Sales Orders</a> <a href="suppliers.html">Suppliers</a> <a href="categories.html">Categories</a></div>
+    <div>Hello, <span id="userName"></span></div>
+  </div>
+  <div class="container">
+    <div class="card">
+      <h2 id="itemName">Loading...</h2>
+      <div style="display:flex;gap:16px;margin-top:16px">
+        <button class="button" onclick="showTab('overview')">Overview</button>
+        <button class="button" onclick="showTab('movements')">Movements</button>
+        <button class="button" onclick="showTab('serials')">Serials</button>
+        <button class="button" onclick="showTab('suppliers')">Suppliers</button>
+        <button class="button" onclick="showTab('edit')">Edit</button>
+      </div>
+    </div>
+    <div id="tabOverview" class="card">
+      <h3>Overview</h3>
+      <table style="width:100%">
+        <tr><td><strong>SKU:</strong></td><td id="sku"></td></tr>
+        <tr><td><strong>Brand:</strong></td><td id="brand"></td></tr>
+        <tr><td><strong>Category:</strong></td><td id="category"></td></tr>
+        <tr><td><strong>Cost:</strong></td><td id="cost"></td></tr>
+        <tr><td><strong>Price:</strong></td><td id="price"></td></tr>
+        <tr><td><strong>On Hand:</strong></td><td id="onHand"></td></tr>
+        <tr><td><strong>Min Stock:</strong></td><td id="minStock"></td></tr>
+        <tr><td><strong>Serial Tracked:</strong></td><td id="serialTracked"></td></tr>
+        <tr><td><strong>Description:</strong></td><td id="description"></td></tr>
+      </table>
+    </div>
+    <div id="tabMovements" class="card" style="display:none">
+      <h3>Stock Movements</h3>
+      <table class="table"><thead><tr><th>Date</th><th>Type</th><th>Qty</th><th>Reason</th><th>Reference</th></tr></thead><tbody id="mvBody"></tbody></table>
+    </div>
+    <div id="tabSerials" class="card" style="display:none">
+      <h3>Serial Numbers</h3>
+      <table class="table"><thead><tr><th>Serial</th><th>Status</th><th>Added</th></tr></thead><tbody id="serBody"></tbody></table>
+    </div>
+    <div id="tabSuppliers" class="card" style="display:none">
+      <h3>Suppliers</h3>
+      <table class="table"><thead><tr><th>Supplier</th><th>Supplier SKU</th><th>Last Cost</th><th>Preferred</th></tr></thead><tbody id="supBody"></tbody></table>
+    </div>
+    <div id="tabEdit" class="card" style="display:none">
+      <h3>Edit Item</h3>
+      <form onsubmit="updateItem(event)">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div><label>SKU</label><input id="editSku" class="input" required></div>
+          <div><label>Name</label><input id="editName" class="input" required></div>
+          <div><label>Brand</label><select id="editBrand" class="input"><option value="">Select Brand...</option></select></div>
+          <div><label>Category</label><select id="editCategory" class="input"><option value="">Select Category...</option></select></div>
+          <div><label>Cost (₱)</label><input id="editCost" class="input" type="number" step="0.01"></div>
+          <div><label>Price (₱)</label><input id="editPrice" class="input" type="number" step="0.01"></div>
+          <div><label>Min Stock</label><input id="editMin" class="input" type="number"></div>
+          <div><label>Active</label><select id="editActive" class="input"><option value="1">Yes</option><option value="0">No</option></select></div>
+        </div>
+        <div><label>Description</label><textarea id="editDesc" class="input" rows="3"></textarea></div>
+        <div style="height:10px"></div>
+        <button class="button" type="submit">Update</button>
+      </form>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    let itemId, item, brands=[], categories=[];
+    async function init(){ const user=await requireAuth(); if(!user)return; userName.textContent=user.name; const p=new URLSearchParams(location.search); itemId=p.get('id'); if(!itemId){alert('No item ID');location.href='items.html';return;} brands=await api('/brands'); categories=await api('/categories'); item=await api('/items/'+itemId); itemName.textContent=item.name; sku.textContent=item.sku; brand.textContent=item.brand||'-'; category.textContent=item.category||'-'; cost.textContent='₱'+Number(item.cost).toFixed(2); price.textContent='₱'+Number(item.price).toFixed(2); onHand.textContent=item.on_hand||0; minStock.textContent=item.min_stock; serialTracked.textContent=item.serial_tracked?'Yes':'No'; description.textContent=item.description||'-'; editSku.value=item.sku; editName.value=item.name; editBrand.innerHTML='<option value="">Select Brand...</option>'+brands.map(b=>`<option value="${b.id}" ${b.id==item.brand_id?'selected':''}>${b.name}</option>`).join(''); editCategory.innerHTML='<option value="">Select Category...</option>'+categories.map(c=>`<option value="${c.id}" ${c.id==item.category_id?'selected':''}>${c.name}</option>`).join(''); editCost.value=item.cost; editPrice.value=item.price; editMin.value=item.min_stock; editActive.value=item.active; editDesc.value=item.description||''; }
+    function showTab(t){ ['overview','movements','serials','suppliers','edit'].forEach(n=>{ document.getElementById('tab'+n.charAt(0).toUpperCase()+n.slice(1)).style.display=n===t?'block':'none'; }); if(t==='movements')loadMovements(); if(t==='serials')loadSerials(); if(t==='suppliers')loadSuppliers(); }
+    async function loadMovements(){ const mv=await api('/stock/movements?item_id='+itemId); mvBody.innerHTML=''; mv.forEach(m=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${new Date(m.created_at).toLocaleString()}</td><td>${m.type}</td><td>${m.qty}</td><td>${m.reason||''}</td><td>${m.reference||''}</td>`; mvBody.appendChild(tr); }); }
+    async function loadSerials(){ const ser=await api('/items/'+itemId+'/serials'); serBody.innerHTML=''; ser.forEach(s=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${s.serial_no}</td><td>${s.status}</td><td>${new Date(s.created_at).toLocaleString()}</td>`; serBody.appendChild(tr); }); }
+    async function loadSuppliers(){ const sup=await api('/items/'+itemId+'/suppliers'); supBody.innerHTML=''; sup.forEach(s=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${s.supplier_name}</td><td>${s.supplier_sku||'-'}</td><td>₱${Number(s.last_cost||0).toFixed(2)}</td><td>${s.preferred?'Yes':'No'}</td>`; supBody.appendChild(tr); }); }
+    async function updateItem(e){ e.preventDefault(); await api('/items/'+itemId,{method:'PUT',body:{sku:editSku.value,name:editName.value,brand_id:editBrand.value?parseInt(editBrand.value):null,category_id:editCategory.value?parseInt(editCategory.value):null,cost:parseFloat(editCost.value),price:parseFloat(editPrice.value),min_stock:parseInt(editMin.value),active:parseInt(editActive.value),description:editDesc.value}}); alert('Item updated'); location.reload(); }
+  </script>
+</body></html>

@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IMS Suppliers</title><link rel="stylesheet" href="css/styles.css"></head>
+<body onload="initSup()">
+  <div class="header">
+    <div class="nav"><a href="index.html"><strong>IMS</strong></a> <a href="items.html">Items</a> <a href="stock.html">Stock Ops</a> <a href="purchase_orders.html">Purchase Orders</a> <a href="sales_orders.html">Sales Orders</a> <a href="suppliers.html">Suppliers</a> <a href="categories.html">Categories</a></div>
+  </div>
+  <div class="container">
+    <div class="card">
+      <h3>New Supplier</h3>
+      <form onsubmit="createSupplier(event)">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+          <input id="name" class="input" placeholder="Name" required>
+          <input id="email" class="input" placeholder="Email">
+          <input id="phone" class="input" placeholder="Phone">
+        </div>
+        <div style="height:10px"></div>
+        <button class="button" type="submit">Create</button>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Suppliers</h3>
+      <table class="table" id="supTable"><thead><tr><th>Name</th><th>Email</th><th>Phone</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script>
+    async function initSup(){ if(!await me()) return location.href='login.html'; loadSup(); }
+    async function loadSup(){ const data=await api('/suppliers'); const tb=document.querySelector('#supTable tbody'); tb.innerHTML=''; data.forEach(s=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${s.name}</td><td>${s.email??''}</td><td>${s.phone??''}</td>`; tb.appendChild(tr); }); }
+    async function createSupplier(e){ e.preventDefault(); await api('/suppliers',{method:'POST', body:{name:name.value,email:email.value,phone:phone.value}}); name.value=email.value=phone.value=''; loadSup(); }
+  </script>
+</body></html>
